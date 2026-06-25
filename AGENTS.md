@@ -37,6 +37,7 @@
 - Keep external platform integrations optional adapters. Do not make XHS-Downloader, BiliNote API, Agent Reach, or Companion-Link hard dependencies for v1.
 - Links may be saved as metadata in v1; do not require live crawling.
 - Avoid storing cookies, credentials, platform login state, private chat logs, or `.env` contents in the repository.
+- Keep `.memory/`, virtual environments, caches, local `data/library/`, and ad hoc `out/` exports out of git.
 - Worldbook export should prioritize SillyTavern compatibility over perfect generated prose.
 
 ## Testing Guidelines
