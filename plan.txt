@@ -1,0 +1,136 @@
+# Worldbook Converter 两阶段计划：先纯后端
+
+## Summary
+
+先把项目拆成两步做：
+
+1. **Phase 1：纯后端核心转换器**  
+   先不接 SillyTavern UI，不做插件，不做自动写入世界书。目标是：给它材料，它能解析、存档、生成 SillyTavern Worldbook JSON。
+
+2. **Phase 2：SillyTavern 插件入口**  
+   后端稳定后，再做 ST 插件 UI，用来管理材料包、预览条目、导出 JSON。
+
+这样第一步可以专心验证“内容提取 -> 世界书生成”这件事值不值得继续做。
+
+## Phase 1：纯后端
+
+- 新建独立项目，建议名：`ST-Worldbook-Converter`。
+- 技术栈：
+  - Python + FastAPI。
+  - 同时提供 CLI，方便不用开网页也能测试。
+  - 本地文件存储，不依赖数据库。
+
+- 后端目录建议：
+  - `backend/main.py`：FastAPI 入口。
+  - `backend/models.py`：材料包、文档、世界书条目数据结构。
+  - `backend/adapters/bilinote.py`：解析 BiliNote Markdown。
+  - `backend/adapters/xhs.py`：解析小红书手动文本，后续可接 XHS-Downloader API。
+  - `backend/converter.py`：材料转世界书条目。
+  - `backend/exporter.py`：导出 SillyTavern worldbook JSON。
+  - `backend/storage.py`：本地材料库读写。
+  - `data/library/`：本地材料包和草稿。
+  - `samples/`：测试用 Markdown / 小红书文本样例。
+
+- v1 输入：
+  - BiliNote Markdown 文件。
+  - 手动粘贴的小红书/图文文本。
+  - 普通长文本材料。
+  - 链接只先作为 metadata 保存，不强制实时爬取。
+
+- v1 暂不做：
+  - 不自动登录平台。
+  - 不保存 cookie。
+  - 不自动爬小红书。
+  - 不实时陪看。
+  - 不直接改 SillyTavern 世界书文件。
+  - 不接 Companion-Link。
+
+## Backend API / CLI
+
+- CLI：
+  - `python -m backend.cli import-bilinote path/to/note.md --project "标题"`
+  - `python -m backend.cli import-text path/to/text.txt --project "标题"`
+  - `python -m backend.cli generate --project "标题"`
+  - `python -m backend.cli export --project "标题" --out out/worldbook.json`
+
+- FastAPI：
+  - `GET /health`
+  - `POST /projects`
+  - `GET /projects`
+  - `POST /projects/{id}/materials`
+  - `POST /projects/{id}/generate`
+  - `GET /projects/{id}/entries`
+  - `PATCH /projects/{id}/entries/{entry_id}`
+  - `GET /projects/{id}/export/worldbook.json`
+
+- 本地存储：
+  - 每个材料包一个目录：`data/library/{project_id}/`
+  - 原始材料：`materials/`
+  - 解析结果：`documents.json`
+  - 世界书草稿：`entries.json`
+  - 导出文件：`exports/worldbook.json`
+
+## Worldbook 生成规则
+
+- 原始内容不整段塞进世界书。
+- 世界书只放“角色聊天时有用的压缩知识”。
+- 默认生成这些条目：
+  - `overview`：整体内容简介。
+  - `segment`：视频章节/图文段落。
+  - `fact`：人物、术语、地点、设定、事件。
+  - `discussion_hook`：适合聊天展开的问题或观点。
+
+- BiliNote Markdown：
+  - 按标题、章节、时间戳切段。
+  - 保留时间戳到 `comment`。
+  - 每段生成 1 条或多条 worldbook entry。
+
+- 小红书/图文：
+  - 标题和正文生成 overview。
+  - 图片说明或分段内容生成 segment。
+  - 标签、作者、平台信息作为 metadata，不默认当核心知识。
+
+## Phase 2：SillyTavern 插件
+
+- 插件只做后端的可视化入口。
+- ST 插件存储只保存：
+  - 后端 URL。
+  - 最近材料包 ID。
+  - UI 偏好。
+- 不把原始材料存在 `extensionSettings`。
+- 插件功能：
+  - 新建材料包。
+  - 上传 BiliNote Markdown。
+  - 粘贴小红书/图文文本。
+  - 预览生成条目。
+  - 编辑关键词和内容。
+  - 下载 worldbook JSON。
+- v2 再考虑：
+  - 调用 XHS-Downloader API。
+  - 调用 BiliNote API。
+  - 接 Agent Reach。
+  - 和 Companion-Link 做实时入口联动。
+
+## Test Plan
+
+- Phase 1 后端验收：
+  - 能导入一份 BiliNote Markdown。
+  - 能导入一份小红书手动文本。
+  - 能生成 `entries.json`。
+  - 能导出 SillyTavern 可导入的 worldbook JSON。
+  - `pytest` 覆盖解析、转换、导出。
+  - 手动把导出的 JSON 导入 ST 世界书，确认格式可用。
+
+- Phase 2 插件验收：
+  - ST 菜单出现。
+  - 后端在线时能列出材料包。
+  - 后端离线时有明确提示。
+  - 能上传/粘贴材料。
+  - 能预览并下载 worldbook JSON。
+
+## Assumptions
+
+- 先做纯后端，默认不需要 SillyTavern 环境也能跑。
+- 第一版以 BiliNote Markdown 和手动文本为核心输入。
+- XHS-Downloader、BiliNote API、Agent Reach 都先设计成可选 adapter，不作为硬依赖。
+- 世界书导出优先保证 SillyTavern 兼容，不追求一次生成完美内容。
