@@ -17,6 +17,9 @@
 
 ## Build, Test, and Development Commands
 - Target stack: Python + FastAPI, with a CLI usable without opening a web UI.
+- Verified during development:
+  - `python -m pytest -q`
+  - `python -m backend.cli --root data/library list-projects`
 - Planned CLI surface:
   - `python -m backend.cli import-bilinote path/to/note.md --project "Title"`
   - `python -m backend.cli import-text path/to/text.txt --project "Title"`

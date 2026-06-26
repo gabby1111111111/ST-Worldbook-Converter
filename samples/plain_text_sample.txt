@@ -1,0 +1,8 @@
+Title: Sample Notebook
+
+This is a plain text sample that should become a worldbook document.
+
+It includes a few short paragraphs.
+
+The converter should keep the important bits and ignore the fluff.
+
