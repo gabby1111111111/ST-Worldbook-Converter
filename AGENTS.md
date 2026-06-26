@@ -45,6 +45,8 @@
 
 ## Testing Guidelines
 - Use `pytest` for parser, converter, exporter, and storage coverage once backend code exists.
+- Every completed development turn must tell the user exactly how to test the change and what counts as passing.
+- For backend work, include at least one runnable command and a concrete expected result, such as test count, output file path, API status code, or JSON field that must exist.
 - Phase 1 acceptance:
   - Import one BiliNote Markdown sample.
   - Import one manually pasted Xiaohongshu/text sample.
@@ -64,6 +66,12 @@
 - Do not directly modify SillyTavern worldbook files from v1/v2 flows; export JSON for manual import/download unless a later verified requirement changes this.
 
 ## Agent-Specific Instructions
+- Address the user as "杠杠大人" in progress updates and final summaries.
+- Every progress update and final summary must use the `Step N.x` format.
+- Each final summary must include:
+  - What changed.
+  - How the user can test it.
+  - The acceptance criteria for passing.
 - Keep this `AGENTS.md` concise and stable. Record only reusable project rules that affect future development.
 - Before updating this file, classify new knowledge:
   - Current project only: add a short rule here.
